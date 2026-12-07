@@ -3,27 +3,26 @@ import 'package:people_book/data/favourites_db.dart';
 import 'package:people_book/models/person.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
-Person _samplePerson(String uuid, String first) => Person(
+Person _person(String uuid, String first) => Person(
       uuid: uuid,
       firstName: first,
-      lastName: 'Tester',
+      lastName: 'Test',
       email: '$first@example.com',
-      phone: '555-0100',
-      city: 'Tashkent',
-      country: 'Uzbekistan',
-      postcode: '100000',
-      nat: 'UZ',
-      age: 25,
-      thumbnail: 'https://example.com/t.jpg',
-      picture: 'https://example.com/p.jpg',
-      birthday: DateTime(2001, 5, 10),
-      latitude: 41.2995,
-      longitude: 69.2401,
+      phone: '123',
+      city: 'Oslo',
+      country: 'Norway',
+      postcode: '0150',
+      nat: 'NO',
+      age: 30,
+      thumbnail: 't',
+      picture: 'p',
+      birthday: DateTime(1996, 1, 1),
+      latitude: 59.9,
+      longitude: 10.7,
     );
 
 void main() {
   sqfliteFfiInit();
-
   late FavouritesDb db;
 
   setUp(() async {
@@ -33,31 +32,21 @@ void main() {
     );
   });
 
-  tearDown(() async {
-    await db.close();
-  });
+  tearDown(() => db.close());
 
-  test('all() returns newest first and duplicate add keeps count at 2',
-      () async {
-    final older = _samplePerson('u-1', 'Older');
-    final newer = _samplePerson('u-2', 'Newer');
-
-    await db.add(older, savedAt: 1000);
-    await db.add(newer, savedAt: 2000);
-
+  test('all returns newest first and re-adding keeps count at 2', () async {
+    await db.add(_person('a', 'Ann'), savedAt: DateTime(2026, 1, 1));
+    await db.add(_person('b', 'Bob'), savedAt: DateTime(2026, 1, 2));
     final list = await db.all();
-    expect(list.map((p) => p.uuid).toList(), ['u-2', 'u-1']);
-
-    await db.add(older, savedAt: 3000);
+    expect(list.map((p) => p.uuid), ['b', 'a']);
+    await db.add(_person('a', 'Ann'), savedAt: DateTime(2026, 1, 3));
     expect(await db.count(), 2);
   });
 
-  test('remove deletes row so isFavourite becomes false', () async {
-    final person = _samplePerson('u-1', 'Alice');
-    await db.add(person);
-    expect(await db.isFavourite('u-1'), isTrue);
-
-    await db.remove('u-1');
-    expect(await db.isFavourite('u-1'), isFalse);
+  test('isFavourite is false after remove', () async {
+    await db.add(_person('a', 'Ann'));
+    expect(await db.isFavourite('a'), true);
+    await db.remove('a');
+    expect(await db.isFavourite('a'), false);
   });
 }

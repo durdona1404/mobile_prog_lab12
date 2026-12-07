@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -14,62 +15,51 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final prefs = await SharedPreferences.getInstance();
   final db = await FavouritesDb.open();
-
-  runApp(
-    PeopleBookApp(
-      settings: SettingsStore(prefs),
-      favouritesDb: db,
-    ),
-  );
+  runApp(PeopleBookApp(settings: SettingsStore(prefs), db: db));
 }
 
 class PeopleBookApp extends StatelessWidget {
-  const PeopleBookApp({
-    super.key,
-    required this.settings,
-    required this.favouritesDb,
-  });
+  const PeopleBookApp({super.key, required this.settings, required this.db});
 
   final SettingsStore settings;
-  final FavouritesDb favouritesDb;
+  final FavouritesDb db;
 
   @override
   Widget build(BuildContext context) {
     return MultiRepositoryProvider(
       providers: [
-        RepositoryProvider(create: (_) => PeopleApi()),
-        RepositoryProvider.value(value: settings),
-        RepositoryProvider.value(value: favouritesDb),
+        RepositoryProvider<SettingsStore>.value(value: settings),
+        RepositoryProvider<FavouritesDb>.value(value: db),
+        RepositoryProvider<PeopleApi>(create: (_) => PeopleApi()),
       ],
       child: MultiBlocProvider(
         providers: [
-          BlocProvider(create: (_) => SettingsCubit(settings)),
+          BlocProvider(create: (c) => SettingsCubit(c.read<SettingsStore>())),
           BlocProvider(
-            create: (ctx) => PeopleCubit(
-              ctx.read<PeopleApi>(),
-              settings,
-            )..load(),
+            create: (c) =>
+                PeopleCubit(c.read<PeopleApi>(), c.read<SettingsStore>())..load(),
           ),
           BlocProvider(
-            create: (_) => FavouritesCubit(favouritesDb)..load(),
+            create: (c) => FavouritesCubit(c.read<FavouritesDb>())..load(),
           ),
         ],
-        child: BlocBuilder<SettingsCubit, Settings>(
-          builder: (context, state) {
-            return MaterialApp(
+        child: BlocListener<SettingsCubit, Settings>(
+          listenWhen: (a, b) =>
+              a.pageSize != b.pageSize ||
+              !listEquals(a.nationalities, b.nationalities),
+          listener: (context, _) => context.read<PeopleCubit>().load(),
+          child: BlocBuilder<SettingsCubit, Settings>(
+            builder: (context, s) => MaterialApp(
               title: 'People Book',
-              themeMode: state.darkMode ? ThemeMode.dark : ThemeMode.light,
-              theme: ThemeData(
-                colorSchemeSeed: Colors.teal,
-                brightness: Brightness.light,
-              ),
+              themeMode: s.darkMode ? ThemeMode.dark : ThemeMode.light,
+              theme: ThemeData(colorSchemeSeed: Colors.indigo),
               darkTheme: ThemeData(
-                colorSchemeSeed: Colors.teal,
+                colorSchemeSeed: Colors.indigo,
                 brightness: Brightness.dark,
               ),
               home: const PeopleScreen(),
-            );
-          },
+            ),
+          ),
         ),
       ),
     );
