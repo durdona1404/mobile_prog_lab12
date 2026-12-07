@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
+
 import 'package:http/http.dart' as http;
+
 import '../models/people_page.dart';
 
 class ApiException implements Exception {
@@ -17,8 +19,7 @@ class PeopleApi {
   final http.Client _client;
 
   static const _host = 'randomuser.me';
-  static const _fields =
-      'name,location,email,login,dob,phone,id,picture,nat';
+  static const _fields = 'name,location,email,login,dob,phone,id,picture,nat';
 
   Future<PeoplePage> getPeople({
     required String seed,
@@ -33,29 +34,32 @@ class PeopleApi {
       'inc': _fields,
       if (nats.isNotEmpty) 'nat': nats.join(','),
     });
-    return PeoplePage.fromJson(await _get(uri));
+    final json = await _get(uri);
+    try {
+      return PeoplePage.fromJson(json);
+    } on TypeError {
+      throw const ApiException('The server sent data the app does not understand.');
+    }
   }
 
-  Future> _get(Uri uri) async {
+  Future<Map<String, dynamic>> _get(Uri uri) async {
     try {
       final response =
           await _client.get(uri).timeout(const Duration(seconds: 10));
       if (response.statusCode != 200) {
-        throw ApiException('Server answered with status ${response.statusCode}.');
+        throw ApiException('Server answered ${response.statusCode}');
       }
       final json = jsonDecode(response.body) as Map<String, dynamic>;
       if (json['error'] case final String message) {
         throw ApiException(message);
       }
       return json;
-    } on ApiException {
-      rethrow;
     } on TimeoutException {
-      throw const ApiException('Request timed out. Check your connection.');
+      throw const ApiException('The server took too long. Check your connection and try again.');
     } on http.ClientException {
-      throw const ApiException('Network error. Please check your internet.');
+      throw const ApiException('No connection. Check your internet and try again.');
     } on FormatException {
-      throw const ApiException('Received invalid data from the server.');
+      throw const ApiException('The server sent an answer the app cannot read.');
     }
   }
 }

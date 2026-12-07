@@ -39,36 +39,13 @@ class Person {
 
   String get fullName => '$firstName $lastName';
 
-  Person copyWith({String? note}) {
-    return Person(
-      uuid: uuid,
-      firstName: firstName,
-      lastName: lastName,
-      email: email,
-      phone: phone,
-      city: city,
-      country: country,
-      postcode: postcode,
-      nat: nat,
-      age: age,
-      thumbnail: thumbnail,
-      picture: picture,
-      birthday: birthday,
-      latitude: latitude,
-      longitude: longitude,
-      idValue: idValue,
-      note: note ?? this.note,
-    );
-  }
-
   factory Person.fromJson(Map<String, dynamic> json) {
     final name = json['name'] as Map<String, dynamic>;
     final location = json['location'] as Map<String, dynamic>;
     final coordinates = location['coordinates'] as Map<String, dynamic>;
-    final dob = json['dob'] as Map<String, dynamic>;
-    final id = json['id'] as Map<String, dynamic>?;
     final picture = json['picture'] as Map<String, dynamic>;
-
+    final dob = json['dob'] as Map<String, dynamic>;
+    final id = json['id'] as Map<String, dynamic>;
     return Person(
       uuid: (json['login'] as Map<String, dynamic>)['uuid'] as String,
       firstName: name['first'] as String,
@@ -85,7 +62,7 @@ class Person {
       birthday: DateTime.parse(dob['date'] as String),
       latitude: double.parse(coordinates['latitude'].toString()),
       longitude: double.parse(coordinates['longitude'].toString()),
-      idValue: id?['value'] as String?,
+      idValue: id['value'] as String?,
     );
   }
 
@@ -102,7 +79,7 @@ class Person {
         'age': age,
         'thumbnail': thumbnail,
         'picture': picture,
-        'birthday': birthday.toIso8601String(),
+        'birthday': birthday.millisecondsSinceEpoch,
         'latitude': latitude,
         'longitude': longitude,
         'id_value': idValue,
@@ -122,9 +99,9 @@ class Person {
         age: row['age'] as int,
         thumbnail: row['thumbnail'] as String,
         picture: row['picture'] as String,
-        birthday: DateTime.parse(row['birthday'] as String),
-        latitude: (row['latitude'] as num).toDouble(),
-        longitude: (row['longitude'] as num).toDouble(),
+        birthday: DateTime.fromMillisecondsSinceEpoch(row['birthday'] as int),
+        latitude: row['latitude'] as double,
+        longitude: row['longitude'] as double,
         idValue: row['id_value'] as String?,
         note: row['note'] as String?,
       );
