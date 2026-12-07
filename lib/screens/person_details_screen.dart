@@ -1,100 +1,103 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+
 import '../cubit/favourites_cubit.dart';
 import '../models/person.dart';
 
-class PersonDetailsScreen extends StatelessWidget {
-  const PersonDetailsScreen({super.key, required this.person});
+class DetailsScreen extends StatefulWidget {
+  const DetailsScreen({super.key, required this.person});
 
   final Person person;
 
-  String _formatDate(DateTime dt) {
-    final m = dt.month.toString().padLeft(2, '0');
-    final d = dt.day.toString().padLeft(2, '0');
-    return '${dt.year}-$m-$d';
+  @override
+  State<DetailsScreen> createState() => _DetailsScreenState();
+}
+
+class _DetailsScreenState extends State<DetailsScreen> {
+  late final TextEditingController _note;
+
+  @override
+  void initState() {
+    super.initState();
+    final fav = context
+        .read<FavouritesCubit>()
+        .state
+        .all
+        .where((p) => p.uuid == widget.person.uuid)
+        .firstOrNull;
+    _note = TextEditingController(text: fav?.note ?? '');
+  }
+
+  @override
+  void dispose() {
+    _note.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    final p = widget.person;
+    final birthday = p.birthday.toIso8601String().substring(0, 10);
     return Scaffold(
       appBar: AppBar(
-        title: Text(person.fullName),
+        title: Text(p.fullName),
         actions: [
           BlocBuilder<FavouritesCubit, FavouritesState>(
-            builder: (context, state) {
-              final isFav = state is FavouritesLoaded &&
-                  state.uuids.contains(person.uuid);
-              return IconButton(
-                icon: Icon(
-                  isFav ? Icons.star : Icons.star_border,
-                  color: isFav ? Colors.amber : null,
-                ),
-                onPressed: () => context.read<FavouritesCubit>().toggle(person),
-              );
-            },
+            builder: (context, state) => IconButton(
+              icon: Icon(state.ids.contains(p.uuid)
+                  ? Icons.star
+                  : Icons.star_border),
+              onPressed: () => context.read<FavouritesCubit>().toggle(p),
+            ),
           ),
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(16),
         children: [
           Center(
             child: ClipOval(
               child: Image.network(
-                person.picture,
-                width: 140,
-                height: 140,
+                p.picture,
+                width: 160,
+                height: 160,
                 fit: BoxFit.cover,
-                errorBuilder: (_, _, _) => const CircleAvatar(
-                  radius: 70,
-                  child: Icon(Icons.person, size: 64),
-                ),
+                errorBuilder: (_, __, ___) =>
+                    const Icon(Icons.person, size: 160),
               ),
             ),
           ),
           const SizedBox(height: 16),
-          Center(
-            child: Text(
-              person.fullName,
-              style: Theme.of(context).textTheme.headlineSmall,
-            ),
+          Text(p.fullName, style: Theme.of(context).textTheme.headlineSmall),
+          const SizedBox(height: 8),
+          Text('Email: ${p.email}'),
+          Text('Phone: ${p.phone}'),
+          Text('Address: ${p.city}, ${p.country} ${p.postcode}'),
+          Text('Birthday: $birthday (age ${p.age})'),
+          Text('Coordinates: ${p.latitude}, ${p.longitude}'),
+          BlocBuilder<FavouritesCubit, FavouritesState>(
+            builder: (context, state) {
+              if (!state.ids.contains(p.uuid)) return const SizedBox.shrink();
+              return Padding(
+                padding: const EdgeInsets.only(top: 16),
+                child: Column(
+                  children: [
+                    TextField(
+                      controller: _note,
+                      decoration: const InputDecoration(labelText: 'Note'),
+                    ),
+                    const SizedBox(height: 8),
+                    FilledButton(
+                      onPressed: () => context
+                          .read<FavouritesCubit>()
+                          .updateNote(p.uuid, _note.text),
+                      child: const Text('Save note'),
+                    ),
+                  ],
+                ),
+              );
+            },
           ),
-          const SizedBox(height: 24),
-          ListTile(
-            leading: const Icon(Icons.email),
-            title: const Text('Email'),
-            subtitle: Text(person.email),
-          ),
-          ListTile(
-            leading: const Icon(Icons.phone),
-            title: const Text('Phone'),
-            subtitle: Text(person.phone),
-          ),
-          ListTile(
-            leading: const Icon(Icons.location_on),
-            title: const Text('Address'),
-            subtitle: Text(
-              '${person.city}, ${person.country} (${person.postcode})',
-            ),
-          ),
-          ListTile(
-            leading: const Icon(Icons.cake),
-            title: const Text('Birthday'),
-            subtitle: Text(
-              '${_formatDate(person.birthday)} (Age ${person.age})',
-            ),
-          ),
-          ListTile(
-            leading: const Icon(Icons.explore),
-            title: const Text('Coordinates'),
-            subtitle: Text('${person.latitude}, ${person.longitude}'),
-          ),
-          if (person.idValue != null)
-            ListTile(
-              leading: const Icon(Icons.badge),
-              title: const Text('ID'),
-              subtitle: Text(person.idValue!),
-            ),
         ],
       ),
     );
