@@ -22,11 +22,11 @@ class SettingsStore {
       _prefs.setStringList(_kNationalities, value);
 
   String get seed {
-    final existing = _prefs.getString(_kSeed);
-    if (existing != null && existing.isNotEmpty) return existing;
-    final generated = DateTime.now().millisecondsSinceEpoch.toString();
-    _prefs.setString(_kSeed, generated);
-    return generated;
+    final saved = _prefs.getString(_kSeed);
+    if (saved != null) return saved;
+    final created = DateTime.now().millisecondsSinceEpoch.toString();
+    _prefs.setString(_kSeed, created);
+    return created;
   }
 
   Future<void> setSeed(String value) => _prefs.setString(_kSeed, value);

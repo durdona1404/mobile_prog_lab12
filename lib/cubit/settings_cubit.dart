@@ -1,4 +1,5 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+
 import '../data/settings_store.dart';
 
 class Settings {
@@ -11,59 +12,45 @@ class Settings {
   final bool darkMode;
   final int pageSize;
   final List<String> nationalities;
+
+  Settings copyWith({bool? darkMode, int? pageSize, List<String>? nationalities}) =>
+      Settings(
+        darkMode: darkMode ?? this.darkMode,
+        pageSize: pageSize ?? this.pageSize,
+        nationalities: nationalities ?? this.nationalities,
+      );
 }
 
 class SettingsCubit extends Cubit<Settings> {
-  SettingsCubit(this._store)
-      : super(
-          Settings(
-            darkMode: _store.darkMode,
-            pageSize: _store.pageSize,
-            nationalities: _store.nationalities,
-          ),
-        );
+  SettingsCubit(this._store) : super(_read(_store));
 
   final SettingsStore _store;
 
+  static Settings _read(SettingsStore s) => Settings(
+        darkMode: s.darkMode,
+        pageSize: s.pageSize,
+        nationalities: s.nationalities,
+      );
+
   Future<void> setDarkMode(bool value) async {
     await _store.setDarkMode(value);
-    emit(Settings(
-      darkMode: value,
-      pageSize: state.pageSize,
-      nationalities: state.nationalities,
-    ));
+    emit(state.copyWith(darkMode: value));
   }
 
   Future<void> setPageSize(int value) async {
     await _store.setPageSize(value);
-    emit(Settings(
-      darkMode: state.darkMode,
-      pageSize: value,
-      nationalities: state.nationalities,
-    ));
+    emit(state.copyWith(pageSize: value));
   }
 
-  Future<void> toggleNationality(String nat) async {
-    final updated = List<String>.from(state.nationalities);
-    if (updated.contains(nat)) {
-      updated.remove(nat);
-    } else {
-      updated.add(nat);
-    }
-    await _store.setNationalities(updated);
-    emit(Settings(
-      darkMode: state.darkMode,
-      pageSize: state.pageSize,
-      nationalities: updated,
-    ));
+  Future<void> toggleNationality(String code) async {
+    final next = [...state.nationalities];
+    if (!next.remove(code)) next.add(code);
+    await _store.setNationalities(next);
+    emit(state.copyWith(nationalities: next));
   }
 
   Future<void> reset() async {
     await _store.reset();
-    emit(Settings(
-      darkMode: _store.darkMode,
-      pageSize: _store.pageSize,
-      nationalities: _store.nationalities,
-    ));
+    emit(_read(_store));
   }
 }

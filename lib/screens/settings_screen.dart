@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+
 import '../cubit/people_cubit.dart';
 import '../cubit/settings_cubit.dart';
 
+const _nats = ['us', 'gb', 'fr', 'nl', 'de', 'es', 'dk', 'ch'];
+
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
-
-  static const _availableNats = ['us', 'gb', 'fr', 'de', 'es', 'dk', 'nl'];
 
   @override
   Widget build(BuildContext context) {
@@ -23,14 +24,9 @@ class SettingsScreen extends StatelessWidget {
                 value: settings.darkMode,
                 onChanged: cubit.setDarkMode,
               ),
-              const Divider(),
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 8),
-                child: Text(
-                  'People per page',
-                  style: TextStyle(fontWeight: FontWeight.bold),
-                ),
-              ),
+              const SizedBox(height: 8),
+              const Text('People per page'),
+              const SizedBox(height: 8),
               SegmentedButton<int>(
                 segments: const [
                   ButtonSegment(value: 10, label: Text('10')),
@@ -38,35 +34,30 @@ class SettingsScreen extends StatelessWidget {
                   ButtonSegment(value: 50, label: Text('50')),
                 ],
                 selected: {settings.pageSize},
-                onSelectionChanged: (selection) =>
-                    cubit.setPageSize(selection.first),
+                onSelectionChanged: (s) => cubit.setPageSize(s.first),
               ),
               const SizedBox(height: 16),
-              const Text(
-                'Nationalities (empty = all)',
-                style: TextStyle(fontWeight: FontWeight.bold),
-              ),
+              const Text('Nationalities (none selected means all)'),
               const SizedBox(height: 8),
               Wrap(
                 spacing: 8,
                 children: [
-                  for (final nat in _availableNats)
+                  for (final code in _nats)
                     FilterChip(
-                      label: Text(nat.toUpperCase()),
-                      selected: settings.nationalities.contains(nat),
-                      onSelected: (_) => cubit.toggleNationality(nat),
+                      label: Text(code.toUpperCase()),
+                      selected: settings.nationalities.contains(code),
+                      onSelected: (_) => cubit.toggleNationality(code),
                     ),
                 ],
               ),
               const SizedBox(height: 24),
-              OutlinedButton.icon(
+              OutlinedButton(
                 onPressed: () async {
-                  final peopleCubit = context.read<PeopleCubit>();
+                  final people = context.read<PeopleCubit>();
                   await cubit.reset();
-                  await peopleCubit.load();
+                  await people.load();
                 },
-                icon: const Icon(Icons.restore),
-                label: const Text('Reset defaults'),
+                child: const Text('Reset'),
               ),
             ],
           );
